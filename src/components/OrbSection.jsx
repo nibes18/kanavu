@@ -46,7 +46,7 @@ const OrbSection = () => {
         )}
       </div>
 
-      <div className="relative z-10 text-center px-6">
+      <div className="relative z-10 text-center site-container">
         <h2 className="text-5xl md:text-7xl font-medium text-white mb-8 tracking-tight font-montserrat">
           The Future of Storytelling
         </h2>

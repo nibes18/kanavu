@@ -59,6 +59,13 @@ export default function FinaleOverlay() {
   }, []);
 
   useEffect(() => {
+    // ── Hard Scroll Gate: prevents accidentally skipping Finale ──
+    const HARD_SCROLL_THRESHOLD = 380;
+    let accumulatedDelta = 0;
+    let resetTimer = null;
+    let isUnlocked = false;
+    let touchStartY = 0;
+
     // GSAP Animation for #finale section
     const rafId = requestAnimationFrame(() => {
       const finaleEl = document.getElementById("finale");
@@ -73,8 +80,8 @@ export default function FinaleOverlay() {
           // Update ref directly — no React re-render
           fadeProgressRef.current = self.progress;
 
-          // Trigger the text/logo and shader pop-in at an appropriate point
-          const shouldBeVisible = self.progress >= 0.75;
+          // Trigger the text/logo and shader pop-in as soon as the camera exits corridor
+          const shouldBeVisible = self.progress >= 0.2;
           if (shouldBeVisible !== isVisibleRef.current) {
             isVisibleRef.current = shouldBeVisible;
             setIsVisible(shouldBeVisible);
@@ -117,11 +124,185 @@ export default function FinaleOverlay() {
       });
     }
 
+    const handleWheelGate = (e) => {
+      const finaleEl = document.getElementById("finale");
+      const aboutUsEl = document.getElementById("about-us");
+      if (!finaleEl || !aboutUsEl) return;
+
+      const currentY =
+        typeof window !== "undefined" && window.__lenis
+          ? window.__lenis.scroll
+          : window.scrollY;
+
+      const finaleTop = finaleEl.offsetTop;
+      const aboutUsTop = aboutUsEl.offsetTop;
+
+      // Check if user is currently inside the Finale section
+      const inFinaleSection = currentY >= finaleTop - 30 && currentY < aboutUsTop - 40;
+
+      // Reset unlocked state if user scrolled back up into corridor or down past About Us
+      if (currentY < finaleTop - 100) {
+        isUnlocked = false;
+        accumulatedDelta = 0;
+      } else if (currentY >= aboutUsTop - 10) {
+        isUnlocked = false;
+        accumulatedDelta = 0;
+      }
+
+      if (!inFinaleSection) return;
+
+      // Catch high-speed incoming scroll momentum from corridor so it settles right at Finale
+      if (!isUnlocked && currentY >= finaleTop - 30 && currentY < finaleTop + 15 && e.deltaY > 0) {
+        if (typeof window !== "undefined" && window.__lenis && Math.abs(window.__lenis.velocity || 0) > 1.5) {
+          window.__lenis.scrollTo(finaleTop, { immediate: false, duration: 0.3 });
+        }
+      }
+
+      // Scrolling DOWN while at Finale: require a hard scroll to proceed to About Us
+      if (e.deltaY > 0) {
+        if (!isUnlocked) {
+          e.preventDefault();
+
+          accumulatedDelta += Math.abs(e.deltaY);
+
+          // Subtle tactile spring resistance feedback on the hero card
+          const heroWrapper = document.querySelector(".finale-hero-wrapper");
+          if (heroWrapper) {
+            const pullY = Math.min(16, accumulatedDelta * 0.04);
+            heroWrapper.style.transform = `translateY(${pullY}px)`;
+          }
+
+          if (accumulatedDelta >= HARD_SCROLL_THRESHOLD) {
+            // Threshold reached! Hard scroll detected — unlock and glide to About Us
+            isUnlocked = true;
+            accumulatedDelta = 0;
+
+            const heroWrapper = document.querySelector(".finale-hero-wrapper");
+            if (heroWrapper) {
+              heroWrapper.style.transform = "none";
+            }
+
+            if (typeof window !== "undefined" && window.__lenis) {
+              window.__lenis.scrollTo(aboutUsTop, {
+                duration: 1.15,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+              });
+            } else {
+              window.scrollTo({ top: aboutUsTop, behavior: "smooth" });
+            }
+          } else {
+            // Reset accumulator after a brief pause of inactivity
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+              accumulatedDelta = 0;
+              const heroWrapper = document.querySelector(".finale-hero-wrapper");
+              if (heroWrapper) {
+                heroWrapper.style.transform = "none";
+              }
+            }, 500);
+          }
+        }
+      } else if (e.deltaY < 0) {
+        // Scrolling UP while at Finale: allow scrolling back up into Section 2 corridor
+        if (currentY <= finaleTop + 15) {
+          isUnlocked = false;
+          accumulatedDelta = 0;
+          const heroWrapper = document.querySelector(".finale-hero-wrapper");
+          if (heroWrapper) {
+            heroWrapper.style.transform = "none";
+          }
+        }
+      }
+    };
+
+    const handleTouchStart = (e) => {
+      touchStartY = e.touches[0].clientY;
+    };
+
+    const handleTouchMoveGate = (e) => {
+      const finaleEl = document.getElementById("finale");
+      const aboutUsEl = document.getElementById("about-us");
+      if (!finaleEl || !aboutUsEl) return;
+
+      const currentY =
+        typeof window !== "undefined" && window.__lenis
+          ? window.__lenis.scroll
+          : window.scrollY;
+
+      const finaleTop = finaleEl.offsetTop;
+      const aboutUsTop = aboutUsEl.offsetTop;
+
+      const inFinaleSection = currentY >= finaleTop - 30 && currentY < aboutUsTop - 40;
+      if (!inFinaleSection) return;
+
+      const currentTouchY = e.touches[0].clientY;
+      const diffY = touchStartY - currentTouchY; // Positive = swipe up = scroll down
+
+      if (diffY > 0 && !isUnlocked) {
+        e.preventDefault();
+        // A hard swipe of > 110px unlocks
+        if (diffY > 110) {
+          isUnlocked = true;
+          if (typeof window !== "undefined" && window.__lenis) {
+            window.__lenis.scrollTo(aboutUsTop, {
+              duration: 1.15,
+              easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            });
+          } else {
+            window.scrollTo({ top: aboutUsTop, behavior: "smooth" });
+          }
+        }
+      }
+    };
+
+    const handleKeyDownGate = (e) => {
+      const finaleEl = document.getElementById("finale");
+      const aboutUsEl = document.getElementById("about-us");
+      if (!finaleEl || !aboutUsEl) return;
+
+      const currentY =
+        typeof window !== "undefined" && window.__lenis
+          ? window.__lenis.scroll
+          : window.scrollY;
+
+      const finaleTop = finaleEl.offsetTop;
+      const aboutUsTop = aboutUsEl.offsetTop;
+
+      const inFinaleSection = currentY >= finaleTop - 30 && currentY < aboutUsTop - 40;
+      if (!inFinaleSection) return;
+
+      if (["ArrowDown", "PageDown", "Space"].includes(e.code)) {
+        if (!isUnlocked) {
+          e.preventDefault();
+          accumulatedDelta += 200;
+          if (accumulatedDelta >= HARD_SCROLL_THRESHOLD) {
+            isUnlocked = true;
+            accumulatedDelta = 0;
+            if (typeof window !== "undefined" && window.__lenis) {
+              window.__lenis.scrollTo(aboutUsTop, { duration: 1.15 });
+            } else {
+              window.scrollTo({ top: aboutUsTop, behavior: "smooth" });
+            }
+          }
+        }
+      }
+    };
+
+    window.addEventListener("wheel", handleWheelGate, { passive: false });
+    window.addEventListener("touchstart", handleTouchStart, { passive: true });
+    window.addEventListener("touchmove", handleTouchMoveGate, { passive: false });
+    window.addEventListener("keydown", handleKeyDownGate);
+
     return () => {
       cancelAnimationFrame(rafId);
       triggerRef.current?.kill?.();
       fadeOutTrigger?.kill?.();
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("wheel", handleWheelGate);
+      window.removeEventListener("touchstart", handleTouchStart);
+      window.removeEventListener("touchmove", handleTouchMoveGate);
+      window.removeEventListener("keydown", handleKeyDownGate);
+      clearTimeout(resetTimer);
     };
   }, []);
 

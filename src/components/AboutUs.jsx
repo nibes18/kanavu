@@ -81,24 +81,21 @@ export default function AboutUs() {
     <section
       id="about-us"
       ref={sectionRef}
-      className="relative z-10 min-h-screen bg-transparent text-white px-6 md:px-12 lg:px-20 py-40 flex items-center"
+      className="relative z-10 min-h-screen bg-transparent text-white py-32 md:py-40 flex items-center w-full overflow-hidden"
     >
-      <div className="max-w-[95rem] w-full mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-4 lg:gap-12 items-start">
+      <div className="site-container grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left Column: Huge Title */}
-        <div
-          className="md:col-span-4 lg:col-span-4 lg:col-start-2 pt-2 font-montserrat transition-transform duration-300"
-          style={{ transform: `translateX(${headingOffsetX}px)` }}
-        >
-          <h2 className="text-6xl md:text-7xl lg:text-[5.5rem] font-medium tracking-tight text-white drop-shadow-md leading-none lg:-mt-2">
+        <div className="md:col-span-5 pt-2 font-montserrat">
+          <h2 className="text-6xl md:text-7xl lg:text-[5.5rem] font-medium tracking-tight text-white drop-shadow-md leading-none">
             About Us
           </h2>
         </div>
 
         {/* Right Column: Paragraphs */}
         <div
-          className="md:col-span-8 lg:col-span-6 lg:col-start-7 space-y-6 text-left font-league-spartan text-base md:text-lg text-gray-300 leading-relaxed pr-6 lg:pr-0 pt-2 transition-transform duration-300"
-          style={{ transform: `translateX(${textOffsetX}px)`, maxWidth: textMaxWidth }}
-        ><br></br>
+          className="md:col-span-7 space-y-6 text-left font-league-spartan text-base md:text-lg text-gray-300 leading-relaxed pt-2"
+          style={{ maxWidth: textMaxWidth }}
+        >
           <p ref={(el) => (textRefs.current[0] = el)} className="drop-shadow-md">
             We are Kanavu Kadha — Kerala’s first AI-powered advertising agency, specializing in AI video production, AI content creation, and cinematic brand storytelling in India.
             Our team of AI artists and creators brings ideas to life using advanced AI tools and creative innovation.
@@ -109,7 +106,6 @@ export default function AboutUs() {
           <p ref={(el) => (textRefs.current[2] = el)} className="drop-shadow-md">
             Every brand has a story. We use AI-powered storytelling to transform brands into unforgettable visual experiences that resonate with modern audiences.
           </p>
-
         </div>
       </div>
 

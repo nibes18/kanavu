@@ -5,13 +5,13 @@ const Footer = () => {
     <footer
       className="relative z-10 w-full pt-48 pb-6 overflow-hidden flex flex-col bg-black"
     >
-      <div className="w-full max-w-[90rem] mx-auto px-6 md:px-12 lg:px-24 xl:px-32 flex-1 flex flex-col justify-between">
+      <div className="site-container flex-1 flex flex-col justify-between">
 
         {/* Top Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 mb-20 text-[11px] md:text-[12px] uppercase font-medium tracking-widest text-white/70" style={{ fontFamily: '"Elms Sans", sans-serif' }}>
 
           {/* Column 1: Address */}
-          <div className="lg:col-span-3 flex flex-col gap-6" style={{ transform: 'translateX(40px)' }}>
+          <div className="lg:col-span-3 flex flex-col gap-6">
             <h4 className="text-white font-bold tracking-[0.2em]">KANAVU KADHA</h4>
             <div className="flex flex-col gap-1 leading-relaxed">
               <p>ERNAKULAM, KERALA</p>
@@ -70,7 +70,7 @@ const Footer = () => {
 
         {/* Massive Logotype */}
         <div className="w-full flex items-center justify-center mb-8 overflow-hidden pointer-events-none select-none">
-          <h1 className="text-[12vw] md:text-[15vw] leading-none font-bold tracking-tighter text-[#1a1a1a]" style={{ fontFamily: '"Inter", "Elms Sans", sans-serif', textTransform: 'lowercase', color: '#1f1f1f' }}>
+          <h1 className="text-[clamp(3.5rem,8.5vw,7.5rem)] leading-none font-bold tracking-tighter text-center w-full select-none text-[#1a1a1a]" style={{ fontFamily: '"Inter", "Elms Sans", sans-serif', textTransform: 'lowercase', color: '#1f1f1f' }}>
             kanavukadha
           </h1>
         </div>

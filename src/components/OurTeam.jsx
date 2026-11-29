@@ -2,24 +2,22 @@ import React from 'react';
 
 const OurTeam = () => {
   return (
-    <section id="team" className="relative z-10 w-full py-24 md:py-32" style={{ background: "var(--background)", paddingTop: 'calc(6rem + 30px)' }}>
-      {/* Reduced max-width to keep elements beautifully centered instead of pushed to the edges */}
-      <div className="w-full max-w-[78rem] mx-auto px-6 md:px-12 lg:px-16">
+    <section id="team" className="relative z-10 w-full py-24 md:py-32 overflow-hidden" style={{ background: "var(--background)", paddingTop: 'calc(6rem + 30px)' }}>
+      {/* Shared site container: centered, consistent padding */}
+      <div className="site-container">
 
-        {/* Gap: 200px between heading and content. Change the value below to adjust! */}
-        <div className="font-montserrat" style={{ marginBottom: '100px', transform: 'translateX(20px)' }}>
-          <h2 className="text-6xl md:text-7xl lg:text-[5.5rem] font-medium tracking-tight text-white drop-shadow-md leading-none lg:-mt-2">
+        {/* Heading */}
+        <div className="font-montserrat mb-20">
+          <h2 className="text-6xl md:text-7xl lg:text-[5.5rem] font-medium tracking-tight text-white drop-shadow-md leading-none">
             Our Team
           </h2>
         </div>
 
         {/* 3-column layout matching the original image's exact proportions */}
-        {/* NOTE: Moved the entire block 20 pixels to the right. Change '20px' below to adjust! */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-start" style={{ transform: 'translateX(60px)' }}>
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Column 1: Image (25%) */}
           <div className="md:col-span-4 lg:col-span-3">
-            {/* Reduced from w-full to w-[85%] to shrink the image size. Change 85% to adjust! */}
-            <div className="w-[85%] aspect-[4/5] bg-[#1a1a1a]">
+            <div className="w-full max-w-[280px] aspect-[4/5] bg-[#1a1a1a]">
               <img
                 src="/ceo.jpg"
                 alt="Akhil"
@@ -28,8 +26,8 @@ const OurTeam = () => {
             </div>
           </div>
 
-          {/* Column 2: Name & Title (25%) — pulled 40px closer to image */}
-          <div className="md:col-span-4 lg:col-span-3 lg:pt-1" style={{ transform: 'translateX(-40px)' }}>
+          {/* Column 2: Name & Title (25%) */}
+          <div className="md:col-span-4 lg:col-span-3 lg:pt-1">
             <h3 className="text-4xl lg:text-[42px] font-medium text-white mb-2 tracking-tight leading-none">
               Akhil
             </h3>
@@ -76,8 +74,8 @@ const OurTeam = () => {
         </div>
 
         {/* ── Team Members Grid (4 in one row) ── */}
-        <div className="flex justify-center w-full" style={{ marginTop: '150px', transform: 'translateX(60px)' }}>
-          <div className="flex flex-wrap justify-center gap-x-12 lg:gap-x-20 gap-y-16 w-full px-4">
+        <div className="flex justify-center w-full mt-28">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 w-full justify-items-center">
 
             {/* Employee 1 */}
             <div className="flex flex-col items-center text-center">

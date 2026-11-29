@@ -5,13 +5,13 @@ import React from 'react';
 const ContactSection = () => {
   return (
     <>
-      <section id="contact" className="relative z-10 w-full pt-48 pb-32 px-6 md:px-12 lg:px-24 overflow-hidden bg-black">
+      <section id="contact" className="relative z-10 w-full pt-48 pb-32 overflow-hidden bg-black">
 
         {/* ── Cinematic Background Glows ── */}
         <div className="absolute top-1/2 left-0 -translate-y-1/2 -translate-x-1/3 w-[800px] h-[800px] bg-[#bc3ad6]/10 rounded-full blur-[200px] pointer-events-none z-0"></div>
         <div className="absolute bottom-0 right-0 translate-x-1/4 translate-y-1/4 w-[600px] h-[600px] bg-blue-600/5 rounded-full blur-[150px] pointer-events-none z-0"></div>
 
-        <div className="max-w-[85rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-24 lg:gap-16 relative z-10">
+        <div className="site-container grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 relative z-10">
 
           {/* ── Left Side: Contact Info ── */}
           <div className="lg:col-span-5 flex flex-col justify-between">
@@ -31,7 +31,7 @@ const ContactSection = () => {
           </div>
 
           {/* ── Right Side: Contact Form ── */}
-          <div className="lg:col-span-7 flex flex-col justify-center lg:pl-16">
+          <div className="lg:col-span-7 flex flex-col justify-center lg:pl-8">
             <div className="w-full bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-[3rem] p-10 md:p-16 shadow-2xl relative group/card">
 
               {/* Subtle highlight effect on card */}

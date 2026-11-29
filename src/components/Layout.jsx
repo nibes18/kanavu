@@ -53,6 +53,21 @@ export default function Layout({ children }) {
         <Scene />
       </div>
 
+      {/* Portal root for 3D Video Portals to sit above Sec2Background overlay */}
+      <div 
+        id="video-portals-root" 
+        style={{ 
+          position: "fixed", 
+          inset: 0, 
+          width: "100vw",
+          height: "100vh",
+          pointerEvents: "none", 
+          zIndex: 5,
+          overflow: "hidden",
+          display: isCanvasVisible ? "block" : "none"
+        }} 
+      />
+
       {/* Scrollable HTML Content */}
       <div className="scroll-content">
         {children}

@@ -26,6 +26,9 @@ export default function SmoothScroll({ children }) {
     });
 
     lenisRef.current = lenis;
+    if (typeof window !== "undefined") {
+      window.__lenis = lenis;
+    }
 
     // Sync Lenis scroll position → GSAP ScrollTrigger
     lenis.on("scroll", ScrollTrigger.update);
@@ -35,12 +38,15 @@ export default function SmoothScroll({ children }) {
       lenis.raf(time * 1000); // GSAP gives seconds, Lenis expects ms
     };
     gsap.ticker.add(tickerCallback);
-    gsap.ticker.lagSmoothing(0); // prevent frame-skip jumps
+    gsap.ticker.lagSmoothing(500, 33); // Smooth out frame drops instead of jumping
 
     return () => {
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();
       lenisRef.current = null;
+      if (typeof window !== "undefined") {
+        window.__lenis = null;
+      }
     };
   }, []);
 

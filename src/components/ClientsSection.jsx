@@ -63,7 +63,7 @@ const ClientsSection = () => {
     <section
       ref={containerRef}
       id="projects"
-      className="relative z-10 w-full"
+      className="relative z-10 w-full overflow-hidden"
       style={{ background: "var(--background)", height: "900vh" }}
     >
       {/* ── Sticky Animation Layer ── */}
@@ -102,7 +102,7 @@ const ClientsSection = () => {
         style={{ marginTop: '150vh', paddingBottom: '20vh' }}
       >
         {/* Collaborations Heading - Scrolls up naturally into the black void */}
-        <div className="w-full flex justify-center items-center pt-32 pb-16">
+        <div className="w-full flex justify-center items-center pt-32 pb-16 site-container">
           <h3 className="text-white text-5xl md:text-7xl font-montserrat font-medium tracking-tight drop-shadow-md" style={{ color: '#ffffff' }}>
             Benchmarks
           </h3>
@@ -110,18 +110,18 @@ const ClientsSection = () => {
         {collaborations.map((collab, index) => (
           <div
             key={collab.id}
-            className={`w-full max-w-[95rem] mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-center gap-12 md:gap-24 ${index % 2 !== 0 ? 'md:flex-row-reverse' : ''}`}
+            className={`site-container flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12 lg:gap-16 ${index % 2 !== 0 ? 'md:flex-row-reverse' : ''}`}
           >
             {/* Description Side (Left or Right) */}
-            <div className="w-full md:w-[25%] flex flex-col justify-center">
-              <p className="text-white text-2xl md:text-3xl font-light leading-snug tracking-tight opacity-90" style={{ fontFamily: 'var(--font-sans, sans-serif)' }}>
+            <div className="w-full md:w-[32%] lg:w-[30%] flex flex-col justify-center">
+              <p className="text-white text-xl md:text-2xl lg:text-3xl font-light leading-snug tracking-tight opacity-90" style={{ fontFamily: 'var(--font-sans, sans-serif)' }}>
                 {collab.description}
               </p>
             </div>
 
             {/* Card Center */}
             <div
-              className="w-full max-w-[550px] aspect-[4/5.5] rounded-[3rem] p-10 md:p-12 flex flex-col justify-end relative shadow-2xl transition-transform duration-700 hover:scale-[1.02] overflow-hidden"
+              className="w-full md:w-[420px] lg:w-[460px] max-w-[500px] aspect-[4/5.5] rounded-[3rem] p-8 md:p-10 flex flex-col justify-end relative shadow-2xl transition-transform duration-700 hover:scale-[1.02] overflow-hidden shrink-0"
               style={{ background: `linear-gradient(145deg, ${collab.color} 0%, #050505 100%)` }}
             >
               {/* Full-bleed Background Image */}
@@ -139,10 +139,8 @@ const ClientsSection = () => {
               <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-30 pointer-events-none z-20" />
             </div>
 
-            {/* Empty space on the other side to keep card perfectly centered in the layout if desired, 
-                or just let the flex box handle it. 
-                Using w-[25%] for both sides ensures perfect centering on desktop. */}
-            <div className="hidden md:block w-[25%]"></div>
+            {/* Empty space on the other side to keep card perfectly centered in the layout */}
+            <div className="hidden md:block w-full md:w-[32%] lg:w-[30%]"></div>
           </div>
         ))}
       </div>

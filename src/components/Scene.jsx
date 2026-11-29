@@ -15,7 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 /* ── Tuneable constants ── */
 const CAMERA_START_Z = 20;        // Section 1 start
-const CAMERA_LOGO_END_Z = -2;    // Section 1 end = Section 2 start
+const CAMERA_LOGO_END_Z = -8.0;   // Section 1 end = directly in front of Screen 1 at comfortable distance (dist = 8.25)
 const CAMERA_NEBULA_END_Z = -87;  // Section 2 end (fly through nebula)
 const CAMERA_FINALE_Z = -97;      // Section 4 end (camera decelerates to here)
 const CAMERA_FINALE_TILT = 0.15;  // Upward tilt in radians at finale
@@ -49,8 +49,7 @@ function LogoMesh() {
   const innerRef = useRef();
   const scrollProgress = useRef(0);
   const baseScale = useRef(1);
-  const { camera } = useThree();
-  const [ready, setReady] = useState(false);
+  const isReady = useRef(false);
 
   /* ── Build Three.js geometries from SVG paths ── */
   const meshData = useMemo(() => {
@@ -101,17 +100,17 @@ function LogoMesh() {
     const s = LOGO_FIT_SIZE / maxDim;
     wrapper.scale.set(s, -s, s); // -Y = flip
     baseScale.current = s;
-
-    setReady(true);
+    isReady.current = true;
   }, [meshData]);
 
   /* ── Wire GSAP ScrollTrigger → progress ref (Section 1 only) ── */
   useEffect(() => {
+    let trigger = null;
     const rafId = requestAnimationFrame(() => {
       const heroEl = document.getElementById("hero");
       if (!heroEl) return;
 
-      const trigger = ScrollTrigger.create({
+      trigger = ScrollTrigger.create({
         trigger: heroEl,
         start: "top top",
         end: "bottom top",
@@ -119,14 +118,11 @@ function LogoMesh() {
           scrollProgress.current = self.progress;
         },
       });
-
-      wrapperRef.current?.__st?.kill?.();
-      if (wrapperRef.current) wrapperRef.current.__st = trigger;
     });
 
     return () => {
       cancelAnimationFrame(rafId);
-      wrapperRef.current?.__st?.kill?.();
+      trigger?.kill();
     };
   }, []);
 
@@ -135,7 +131,7 @@ function LogoMesh() {
   useFrame(() => {
     const p = scrollProgress.current;
     const wrapper = wrapperRef.current;
-    if (!wrapper || !ready) return;
+    if (!wrapper || !isReady.current) return;
 
     // Logo: scale from 1× → LOGO_MAX_SCALE×
     const s = baseScale.current;
@@ -146,10 +142,10 @@ function LogoMesh() {
     const opacity =
       p > FADE_START
         ? THREE.MathUtils.clamp(
-            1 - (p - FADE_START) / (1 - FADE_START),
-            0,
-            1,
-          )
+          1 - (p - FADE_START) / (1 - FADE_START),
+          0,
+          1,
+        )
         : 1;
 
     // Only traverse if opacity actually changed
@@ -231,6 +227,12 @@ function CameraRig() {
             trigger: nebulaEl,
             start: "top top",
             end: "bottom top",
+            snap: {
+              snapTo: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+              duration: { min: 0.5, max: 0.9 },
+              delay: 0.05,
+              ease: "power2.out",
+            },
             onUpdate: (self) => {
               nebulaProgress.current = self.progress;
             },
@@ -273,27 +275,41 @@ function CameraRig() {
     let targetColor = colorNavy;
 
     if (hp < 1) {
-      // Section 1: fly through logo
+      // Section 1: fly through logo directly into position in front of Screen 1
       targetZ = THREE.MathUtils.lerp(CAMERA_START_Z, CAMERA_LOGO_END_Z, hp);
     } else if (np < 1) {
-      // Section 2: fly through nebula
-      targetZ = THREE.MathUtils.lerp(CAMERA_LOGO_END_Z, CAMERA_NEBULA_END_Z, np);
+      // Section 2: step through the 5 video screens evenly spaced at np = 0.0, 0.2, 0.4, 0.6, 0.8
+      if (np <= 0.8) {
+        // Linear progression between the 5 screens at comfortable framing distance (dist = 8.25):
+        // Screen 1: z = -8.00 (screen at -16.25, dist = 8.25)
+        // Screen 2: z = -19.25 (screen at -27.50, dist = 8.25)
+        // Screen 3: z = -30.50 (screen at -38.75, dist = 8.25)
+        // Screen 4: z = -41.75 (screen at -50.00, dist = 8.25)
+        // Screen 5: z = -53.00 (screen at -61.25, dist = 8.25)
+        targetZ = -8.00 - (np / 0.8) * 45.00;
+      } else {
+        // Exit corridor: from Screen 5 (-53.00) to Finale entrance (-87.00)
+        const exitT = (np - 0.8) / 0.2;
+        targetZ = THREE.MathUtils.lerp(-53.00, CAMERA_NEBULA_END_Z, exitT);
+      }
     } else {
       // Section 4 (Finale): decelerate into open space, purely fading into darkness
       // Use easeOutCubic for natural deceleration
       const easedP = 1 - Math.pow(1 - fp, 3);
       targetZ = THREE.MathUtils.lerp(CAMERA_NEBULA_END_Z, CAMERA_FINALE_Z, easedP);
+
       
       // Interpolate background transitioning to completely pitch black
       targetColor = tempColor.copy(colorNavy).lerp(colorBlack, easedP);
     }
 
-    // Smooth damping for cinematic feel
-    const dampFactor = 1 - Math.exp(-6 * delta);
+    // Responsive damping (tight response synced with Lenis)
+    const dampFactor = 1 - Math.exp(-18 * delta);
     smoothZ.current = THREE.MathUtils.lerp(smoothZ.current, targetZ, dampFactor);
     smoothY.current = THREE.MathUtils.lerp(smoothY.current, targetY, dampFactor);
     smoothRotX.current = THREE.MathUtils.lerp(smoothRotX.current, targetRotX, dampFactor);
 
+    // eslint-disable-next-line react-hooks/immutability
     camera.position.z = smoothZ.current;
     camera.position.y = smoothY.current;
     camera.rotation.x = smoothRotX.current;
@@ -317,26 +333,26 @@ function StarLayers({ isMobile }) {
 
   return (
     <>
-      {/* Layer 1 — small, distant stars (reduced count for performance) */}
+      {/* Layer 1 — small, distant stars (optimized count) */}
       <Stars
         radius={300}
         depth={distantDepth}
-        count={isMobile ? 2500 : 5000}
+        count={isMobile ? 1000 : 1800}
         factor={3}
         saturation={0}
         fade
-        speed={0.5}
+        speed={0.3}
       />
 
       {/* Layer 2 — larger, glowing sparkle stars */}
       <Stars
         radius={200}
         depth={sparkleDepth}
-        count={isMobile ? 250 : 500}
+        count={isMobile ? 150 : 300}
         factor={8}
         saturation={0.6}
         fade
-        speed={0.3}
+        speed={0.2}
       />
     </>
   );
@@ -349,9 +365,9 @@ function PostProcessing() {
   return (
     <EffectComposer multisampling={0}>
       <Bloom
-        intensity={2.0}
-        luminanceThreshold={0.2}
-        luminanceSmoothing={0.9}
+        intensity={1.2}
+        luminanceThreshold={0.75}
+        luminanceSmoothing={0.4}
         mipmapBlur
       />
     </EffectComposer>
