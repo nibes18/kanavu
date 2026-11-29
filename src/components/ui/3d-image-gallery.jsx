@@ -326,7 +326,7 @@ function CardGalaxy() {
         z: z * layerRadius,
         rotationX: Math.atan2(z, Math.sqrt(x * x + y * y)),
         rotationY: Math.atan2(x, z),
-        rotationZ: (Math.random() - 0.5) * 0.2,
+        rotationZ: (((i * 2654435761) % 100) / 100 - 0.5) * 0.2,
       })
     }
     return positions

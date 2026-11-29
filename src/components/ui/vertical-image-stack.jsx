@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useCallback, useEffect, useRef } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 
 
@@ -189,12 +190,14 @@ export function VerticalImageStack() {
                   style={{ background: "linear-gradient(to bottom, rgba(167, 139, 250, 0.1), transparent, transparent)" }}
                 />
 
-                <img
+                <Image
                   src={image.src}
                   alt={image.alt}
-                  className="absolute inset-0 w-full h-full object-cover"
+                  fill
+                  sizes="280px"
+                  className="object-cover"
                   draggable={false}
-                  loading={isCurrent ? "eager" : "lazy"}
+                  priority={isCurrent}
                 />
 
                 {/* Bottom gradient overlay */}

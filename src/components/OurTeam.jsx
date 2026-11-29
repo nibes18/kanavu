@@ -1,13 +1,14 @@
 import React from 'react';
+import Image from 'next/image';
 
 const OurTeam = () => {
   return (
-    <section id="team" className="relative z-10 w-full py-24 md:py-32 overflow-hidden" style={{ background: "var(--background)", paddingTop: 'calc(6rem + 30px)' }}>
+    <section id="team" className="relative z-10 w-full pt-24 md:pt-32 pb-8 overflow-hidden" style={{ background: "var(--background)", paddingTop: 'calc(6rem + 30px)' }}>
       {/* Shared site container: centered, consistent padding */}
       <div className="site-container">
 
         {/* Heading */}
-        <div className="font-montserrat mb-20">
+        <div className="font-montserrat mb-28 md:mb-36" style={{ marginBottom: 'clamp(70px, 8vw, 120px)' }}>
           <h2 className="text-6xl md:text-7xl lg:text-[5.5rem] font-medium tracking-tight text-white drop-shadow-md leading-none">
             Our Team
           </h2>
@@ -17,11 +18,13 @@ const OurTeam = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Column 1: Image (25%) */}
           <div className="md:col-span-4 lg:col-span-3">
-            <div className="w-full max-w-[280px] aspect-[4/5] bg-[#1a1a1a]">
-              <img
+            <div className="relative w-full max-w-[280px] aspect-[4/5] bg-[#1a1a1a] overflow-hidden">
+              <Image
                 src="/ceo.jpg"
                 alt="Akhil"
-                className="w-full h-full object-cover grayscale"
+                fill
+                sizes="280px"
+                className="object-cover grayscale"
               />
             </div>
           </div>
@@ -74,16 +77,18 @@ const OurTeam = () => {
         </div>
 
         {/* ── Team Members Grid (4 in one row) ── */}
-        <div className="flex justify-center w-full mt-28">
+        <div className="flex justify-center w-full" style={{ marginTop: 'clamp(100px, 11vw, 180px)' }}>
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 w-full justify-items-center">
 
             {/* Employee 1 */}
             <div className="flex flex-col items-center text-center">
-              <div className="w-[160px] aspect-[4/5] mb-6">
-                <img
+              <div className="relative w-[160px] aspect-[4/5] mb-6 overflow-hidden">
+                <Image
                   src="/employee/emp1.png"
                   alt="Employee 1"
-                  className="w-full h-full object-cover grayscale"
+                  fill
+                  sizes="160px"
+                  className="object-cover grayscale"
                 />
               </div>
               <div>
@@ -109,11 +114,13 @@ const OurTeam = () => {
 
             {/* Employee 2 */}
             <div className="flex flex-col items-center text-center">
-              <div className="w-[160px] aspect-[4/5] mb-6">
-                <img
+              <div className="relative w-[160px] aspect-[4/5] mb-6 overflow-hidden">
+                <Image
                   src="/employee/emp1.png"
                   alt="Employee 2"
-                  className="w-full h-full object-cover grayscale"
+                  fill
+                  sizes="160px"
+                  className="object-cover grayscale"
                 />
               </div>
               <div>
@@ -139,11 +146,13 @@ const OurTeam = () => {
 
             {/* Employee 3 */}
             <div className="flex flex-col items-center text-center">
-              <div className="w-[160px] aspect-[4/5] mb-6">
-                <img
+              <div className="relative w-[160px] aspect-[4/5] mb-6 overflow-hidden">
+                <Image
                   src="/employee/emp1.png"
                   alt="Employee 3"
-                  className="w-full h-full object-cover grayscale"
+                  fill
+                  sizes="160px"
+                  className="object-cover grayscale"
                 />
               </div>
               <div>
@@ -169,11 +178,13 @@ const OurTeam = () => {
 
             {/* Employee 4 */}
             <div className="flex flex-col items-center text-center">
-              <div className="w-[160px] aspect-[4/5] mb-6">
-                <img
+              <div className="relative w-[160px] aspect-[4/5] mb-6 overflow-hidden">
+                <Image
                   src="/employee/emp1.png"
                   alt="Employee 4"
-                  className="w-full h-full object-cover grayscale"
+                  fill
+                  sizes="160px"
+                  className="object-cover grayscale"
                 />
               </div>
               <div>

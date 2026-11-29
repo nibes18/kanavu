@@ -37,8 +37,8 @@ const leagueSpartan = League_Spartan({
 });
 
 export const metadata = {
-  title: "Kanavu — Immersive Experience",
-  description: "An immersive 3D web experience built with Next.js, Three.js, and GSAP.",
+  title: "Kanavu Kadha — Kerala's First AI-Powered Advertising Agency",
+  description: "Kanavu Kadha specializes in AI video production, AI-generated ads, and cinematic brand storytelling in India.",
 };
 
 export default function RootLayout({ children }) {

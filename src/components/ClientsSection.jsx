@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef } from 'react';
+import Image from 'next/image';
 import { motion, useScroll, useTransform } from 'framer-motion';
 
 const collaborations = [
@@ -51,10 +52,10 @@ const ClientsSection = () => {
   });
 
   // Zoom progress: 0 to 0.3 (zoom), then reveal heading and cards
-  const scale = useTransform(scrollYProgress, [0, 0.05, 0.3], [1, 1, 150]);
+  const scale = useTransform(scrollYProgress, [0, 0.04, 0.3], [1, 1, 55]);
 
   // Opacity for the kanavukadha heading
-  const textOpacity = useTransform(scrollYProgress, [0.25, 0.3], [1, 0]);
+  const textOpacity = useTransform(scrollYProgress, [0.24, 0.3], [1, 0]);
 
   // Set display to none after text has fully zoomed/faded out to prevent browser layout and composition lag
   const display = useTransform(scrollYProgress, (pos) => pos >= 0.3 ? "none" : "flex");
@@ -63,11 +64,11 @@ const ClientsSection = () => {
     <section
       ref={containerRef}
       id="projects"
-      className="relative z-10 w-full overflow-hidden"
-      style={{ background: "var(--background)", height: "900vh" }}
+      className="relative z-10 w-full pointer-events-none"
+      style={{ marginTop: '-35vh' }}
     >
       {/* ── Sticky Animation Layer ── */}
-      <div className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center pointer-events-none select-none">
+      <div className="sticky top-0 w-full h-screen overflow-hidden flex items-end justify-center pb-10 md:pb-16 pointer-events-none select-none">
 
         {/* Massive Zooming Heading Wrapper */}
         <motion.div
@@ -77,17 +78,15 @@ const ClientsSection = () => {
             transformOrigin: '77.5% 65%',
             opacity: textOpacity,
             display,
-            willChange: "transform, opacity"
           }}
         >
           <h2
             className="whitespace-nowrap leading-none font-black tracking-tighter"
             style={{
-              fontSize: 'clamp(100px, 15vw, 300px)',
+              fontSize: 'clamp(72px, 14vw, 240px)',
               fontFamily: '"Inter", "Elms Sans", sans-serif',
               textTransform: 'lowercase',
               color: '#bc3ad6',
-              transform: 'scaleY(1.3)'
             }}
           >
             kanavukadha
@@ -98,7 +97,7 @@ const ClientsSection = () => {
 
       {/* ── Collaborations Cards Layer ── */}
       <div
-        className="relative z-20 w-full flex flex-col gap-[20vh]"
+        className="relative z-20 w-full flex flex-col gap-[20vh] bg-black pointer-events-auto"
         style={{ marginTop: '150vh', paddingBottom: '20vh' }}
       >
         {/* Collaborations Heading - Scrolls up naturally into the black void */}
@@ -126,10 +125,12 @@ const ClientsSection = () => {
             >
               {/* Full-bleed Background Image */}
               <div className="absolute inset-0 w-full h-full z-0">
-                <img
+                <Image
                   src={collab.image}
                   alt={collab.title}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 460px"
+                  className="object-cover"
                 />
                 {/* Gradient overlay for text readability */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/40"></div>

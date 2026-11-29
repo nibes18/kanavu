@@ -33,7 +33,7 @@ function LogoMesh() {
   const svgData = useLoader(SVGLoader, "/logo.svg");
   const wrapperRef = useRef();
   const innerRef = useRef();
-  const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
 
   /* ── Build Three.js geometries from SVG paths ── */
   const meshData = useMemo(() => {
@@ -80,12 +80,12 @@ function LogoMesh() {
     const s = LOGO_FIT_SIZE / maxDim;
     wrapper.scale.set(s, -s, s); // -Y = flip SVG Y-axis
 
-    setReady(true);
+    readyRef.current = true;
   }, [meshData]);
 
   /* ── Gentle continuous rotation ── */
   useFrame((_, delta) => {
-    if (!wrapperRef.current || !ready) return;
+    if (!wrapperRef.current || !readyRef.current) return;
     wrapperRef.current.rotation.y += delta * 0.3;
   });
 

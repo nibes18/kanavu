@@ -48,7 +48,7 @@ export default function Home() {
 
       {/* ── Section 6: Vertical Image Stack Gallery ── */}
       <section
-        id="gallery"
+        id="work"
         className="relative z-10"
         style={{ background: "var(--background)" }}
       >
@@ -61,7 +61,7 @@ export default function Home() {
       {/* ── Section 7: Our Team ── */}
       <OurTeam />
 
-      {/* ── Section 8: Our Clients ── */}
+      {/* ── Section 8: Our Clients / Benchmarks ── */}
       <ClientsSection />
 
       {/* ── Section 9: Contact ── */}
