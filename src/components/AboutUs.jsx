@@ -10,10 +10,6 @@ export default function AboutUs() {
   const sectionRef = useRef(null);
   const textRefs = useRef([]);
 
-
-  const headingOffsetX = -22; // Nudge the "About Us" heading
-  const textOffsetX = 12;     // Nudge the paragraph block
-
   // Change this to perfectly control where the text wraps (e.g. '650px', '700px', '45rem')
   const textMaxWidth = "680px";
 
@@ -65,11 +61,6 @@ export default function AboutUs() {
       );
       if (tween.scrollTrigger) localTriggers.push(tween.scrollTrigger);
     });
-
-    // --- Pixel adjustments for easy positioning ---
-    // Positive values move the element to the RIGHT. Negative values move to the LEFT.
-    const headingOffsetX = -20; // Nudge the "About Us" heading
-    const textOffsetX = 15;     // Nudge the paragraph block
 
     return () => {
       // Only kill triggers created by THIS component

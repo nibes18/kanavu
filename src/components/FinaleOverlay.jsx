@@ -80,8 +80,9 @@ export default function FinaleOverlay() {
           // Update ref directly — no React re-render
           fadeProgressRef.current = self.progress;
 
-          // Trigger the text/logo and shader pop-in as soon as the camera exits corridor
-          const shouldBeVisible = self.progress >= 0.2;
+          // Trigger the text/logo and shader pop-in only once the last video screen
+          // has scrolled out (about 93% through the screens section)
+          const shouldBeVisible = self.progress >= 0.6;
           if (shouldBeVisible !== isVisibleRef.current) {
             isVisibleRef.current = shouldBeVisible;
             setIsVisible(shouldBeVisible);
@@ -316,6 +317,7 @@ export default function FinaleOverlay() {
       </div>
 
       {/* ── Sticky centre content (framed hero card) ── */}
+      <div className="finale-pin-track">
       <div className="finale-overlay w-full">
         <div
           className={`finale-hero-wrapper flex flex-col items-center justify-center text-center w-full ${isVisible ? "visible" : ""}`}
@@ -324,7 +326,7 @@ export default function FinaleOverlay() {
           <div id="finale-text-content" className="flex flex-col items-center justify-center w-full">
             {/* Logo */}
             <img
-              src="/logo1.PNG"
+              src="/kanavu.svg"
               alt="Kanavu"
               className={`finale-logo finale-fade-in-down delay-1 ${isVisible ? "visible" : ""}`}
             />
@@ -414,7 +416,6 @@ export default function FinaleOverlay() {
           >
             <span className="finale-navbar-glass-bg" />
             <div className="finale-navbar-links">
-              <a href="#services" className="finale-navbar-link">Services</a>
               <a href="#work" className="finale-navbar-link">Work</a>
               <a href="#about-us" className="finale-navbar-link">About</a>
               <a href="#team" className="finale-navbar-link">Team</a>
@@ -422,6 +423,7 @@ export default function FinaleOverlay() {
             </div>
           </nav>
         </div>
+      </div>
       </div>
     </>
   );

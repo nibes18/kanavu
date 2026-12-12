@@ -20,7 +20,7 @@ const collaborations = [
     subtitle: "VIRTUAL TRY-ON",
     title: "AI-Powered Beauty Experience",
     description: "Our team delivered the AI pre-visualization for Aadu 3. Building on our early workflows, this project marks a definitive milestone—translating digital character blueprints, costumes, and environments directly onto the big screen.",
-    image: "/collabrations/aadu1.png",
+    image: "/collabrations/aadu1.jpg",
     color: "#1a0b0b"
   },
   {

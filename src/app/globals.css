@@ -172,6 +172,22 @@ body {
   padding: 1rem;
 }
 
+/* Pin track: starts one screen above the finale section so the content is already
+   fixed in place (and invisible) when it fades in, instead of sliding up from
+   below. Absolutely positioned, so it never changes the page layout. */
+.finale-pin-track {
+  position: absolute;
+  top: -100vh;
+  left: 0;
+  right: 0;
+  height: 250vh;
+  pointer-events: none;
+}
+
+.finale-hero-wrapper:not(.visible) {
+  pointer-events: none;
+}
+
 /* Hero wrapper — scales in */
 .finale-hero-wrapper {
   opacity: 0;
@@ -385,6 +401,23 @@ body {
   background: rgba(255, 255, 255, 0.1);
 }
 
+/* Phones: the five links are wider than the screen at desktop spacing and got clipped on both
+   sides, so tighten the spacing (desktop is unchanged). */
+@media (max-width: 640px) {
+  .finale-navbar-glass {
+    padding: 0.4rem 0.5rem;
+    max-width: 100%;
+  }
+  .finale-navbar-links {
+    gap: 0;
+  }
+  .finale-navbar-link {
+    font-size: 0.8rem;
+    padding: 0.5rem 0.6rem;
+    letter-spacing: 0.02em;
+  }
+}
+
 /* ── Section 2 Tunnel CTA ── */
 .tunnel-cta {
   display: inline-block;
@@ -441,3 +474,7 @@ body {
 .animate-infinite-scroll:hover {
   animation-play-state: paused;
 }
+/* ── Automatic lighter rendering on devices that can't keep up (see lib/quality.js) ── */
+.fx-lite .vf-grain { display: none !important; }
+.fx-lite .vf-flare * { filter: none !important; }
+.fx-low .vf-flare { display: none !important; }

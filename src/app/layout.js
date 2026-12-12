@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Playfair_Display, Outfit, Montserrat, Unbounded, League_Spartan } from "next/font/google";
+import { Geist, Geist_Mono, Playfair_Display, Outfit, Montserrat, Unbounded, League_Spartan, Anton } from "next/font/google";
 import Preloader from "@/components/Preloader";
 import "./globals.css";
 
@@ -8,10 +8,12 @@ const geistSans = Geist({
 });
 
 const geistMono = Geist_Mono({
+  preload: false, // used in a few places only; fetched when needed
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 const playfair = Playfair_Display({
+  preload: false, // used in a few places only; fetched when needed
   variable: "--font-playfair",
   subsets: ["latin"],
 });
@@ -27,13 +29,22 @@ const montserrat = Montserrat({
 });
 
 const unbounded = Unbounded({
+  preload: false, // used in a few places only; fetched when needed
   variable: "--font-unbounded",
   subsets: ["latin"],
 });
 
 const leagueSpartan = League_Spartan({
+  preload: false, // used in a few places only; fetched when needed
   variable: "--font-league-spartan",
   subsets: ["latin"],
+});
+
+// Thin, wide, techno-geometric display face for the screen titles
+const anton = Anton({
+  variable: "--font-anton",
+  subsets: ["latin"],
+  weight: "400",
 });
 
 export const metadata = {
@@ -45,7 +56,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${outfit.variable} ${montserrat.variable} ${unbounded.variable} ${leagueSpartan.variable} antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${outfit.variable} ${montserrat.variable} ${unbounded.variable} ${leagueSpartan.variable} ${anton.variable} antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

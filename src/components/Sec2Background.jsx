@@ -27,8 +27,13 @@ export default function Sec2Background() {
         let targetOpacity = 0;
         if (scrollY < heroHeight) {
           const hp = scrollY / heroHeight;
-          // Fade in smoothly as camera approaches and passes through logo, reaching full 0.92 opacity by mid-hero
-          targetOpacity = hp < 0.05 ? 0 : Math.min(0.92, ((hp - 0.05) / 0.45) * 0.92);
+          // Fade in smoothly as camera approaches and passes through logo, reaching full 0.92 opacity near the end of the hero
+          // Same curve as the tunnel's reveal (VideoFrames.tunnelReveal), computed from the
+          // camera depth this scroll position maps to (see Scene.heroCameraZ).
+          const t = Math.min(1, Math.max(0, (hp - 0.72) / 0.28));
+          const camZ = -2 - 7.25 * (0.4 * t + 0.6 * t * t);
+          const e = Math.min(1, Math.max(0, (-2.5 - camZ) / 6));
+          targetOpacity = e * e * (3 - 2 * e) * 0.92;
         } else if (scrollY < finaleTop) {
           // Locked at full vibrant cosmic background throughout Section 2
           targetOpacity = 0.92;
@@ -79,12 +84,13 @@ export default function Sec2Background() {
       style={{
         position: "fixed",
         inset: 0,
-        backgroundImage: "url('/sec2_bg.png')",
+        backgroundImage: "url('/sec2_bg.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
         mixBlendMode: "screen", // Prevents the overlay from aggressively washing out the 3D bright objects
         opacity: 0, // start hidden
-        zIndex: 1
+        zIndex: 1,
+        willChange: "opacity"
       }}
     >
       {/* 1. Full-Page Ambient Cosmic Smoke Clouds (Corners & Edges) */}
@@ -101,7 +107,6 @@ export default function Sec2Background() {
             radial-gradient(ellipse at 90% 20%, rgba(126, 34, 206, 0.38) 0%, transparent 50%),
             radial-gradient(ellipse at 50% 90%, rgba(107, 33, 168, 0.5) 0%, transparent 60%)
           `,
-          filter: "blur(45px)",
           mixBlendMode: "screen",
           pointerEvents: "none",
         }}

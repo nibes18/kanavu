@@ -6,10 +6,26 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MeshReflectorMaterial, Html, Line } from "@react-three/drei";
+import { useQuality } from "@/lib/quality";
 
 gsap.registerPlugin(ScrollTrigger);
 
 /* ── Tuneable layout ── */
+
+/* The tunnel only appears once the camera has flown through the intro logo
+   (the logo sits at z = -3), then fades in over the next few units. */
+const TUNNEL_ENTRY_Z = -2.5;
+const TUNNEL_ENTRY_SPAN = 6;
+// Plain 0→1 reveal driven by camera depth. The cloud sky follows this exactly
+// (Sec2Background); the tunnel's frames/screens/smoke follow its cube, so the
+// sky arrives first and the structure then emerges inside it instead of popping in.
+const tunnelReveal = (camZ) =>
+  THREE.MathUtils.smoothstep((TUNNEL_ENTRY_Z - camZ) / TUNNEL_ENTRY_SPAN, 0, 1);
+const tunnelEntry = (camZ) => {
+  const e = tunnelReveal(camZ);
+  return e * e * e;
+};
+
 const NUM_FRAMES = 21; // Extended to allow extra tunnel frames after the 5 zigzag boxes
 const FRAME_WIDTH = 12;
 const FRAME_HEIGHT = 7;
@@ -69,8 +85,8 @@ function TunnelFrame({ z }) {
     const camZ = camera.position.z;
     const distToCamera = camZ - z;
 
-    // Smooth entry as camera exits logo (camZ <= 3.0) and smooth exit before finale (camZ >= -87)
-    const entryProgress = THREE.MathUtils.clamp((3.0 - camZ) / 3.0, 0, 1);
+    // Smooth entry once the camera is through the logo (camZ <= TUNNEL_ENTRY_Z) and smooth exit before finale (camZ >= -87)
+    const entryProgress = tunnelEntry(camZ);
     const exitProgress = THREE.MathUtils.clamp((camZ - (-87)) / 7.0, 0, 1);
     const tunnelFade = entryProgress * exitProgress;
 
@@ -151,6 +167,13 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
   const { camera } = useThree();
   const [videoTexture, setVideoTexture] = useState(null);
   const [portalNode, setPortalNode] = useState(null);
+  // The video files are only fetched once the visitor starts moving (or after a short idle),
+  // so they don't compete with the page's own scripts during first load.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setWarm(true), 7000);
+    return () => clearTimeout(id);
+  }, []);
 
   // Connect to the top-level HTML portal container (above Sec2Background)
   useEffect(() => {
@@ -163,7 +186,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
 
   // Manage WebGL reflection video element and texture lifecycle
   useEffect(() => {
-    if (typeof document === "undefined" || !videoSrc) return;
+    if (typeof document === "undefined" || !videoSrc || !warm) return;
 
     const video = document.createElement("video");
     video.src = videoSrc;
@@ -222,7 +245,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
       videoRef.current = null;
       textureRef.current = null;
     };
-  }, [videoSrc]);
+  }, [videoSrc, warm]);
 
   // Global user gesture fallback to ensure all videos unlock on first touch/scroll
   useEffect(() => {
@@ -255,14 +278,19 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
     const camZ = camera.position.z;
     const distToCamera = camZ - z;
 
-    // Smooth entry as camera exits logo (camZ <= 3.0) and smooth exit before finale (camZ >= -87)
-    const entryProgress = THREE.MathUtils.clamp((3.0 - camZ) / 3.0, 0, 1);
+    // Smooth entry once the camera is through the logo (camZ <= TUNNEL_ENTRY_Z) and smooth exit before finale (camZ >= -87)
+    const entryProgress = tunnelEntry(camZ);
     const exitProgress = THREE.MathUtils.clamp((camZ - (-87)) / 7.0, 0, 1);
     const tunnelFade = entryProgress * exitProgress;
     const isTunnelActive = tunnelFade > 0.001;
 
-    // Focused interactive playback: play only when camera is positioned in front of this specific screen (dist ≈ 8.25)
-    const isScreenActive = isTunnelActive && Math.abs(distToCamera - 8.25) < 4.5;
+    // Focused interactive playback: play only when camera is positioned in front of this specific screen (dist ≈ 7)
+    // Window covers the screen in front plus a short lead-in, so the next one isn't frozen
+    // when it arrives, without decoding several videos at once (the main cost on weak GPUs)
+    const isScreenActive = isTunnelActive && distToCamera > 1 && distToCamera < 14;
+
+    // Start fetching this screen's video as soon as the camera begins its dive
+    if (!warm && camZ < 16) setWarm(true);
 
     if (isScreenActive) {
       if (videoRef.current && videoRef.current.paused) {
@@ -376,7 +404,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
           <shapeGeometry args={[roundedRectShape]} />
           <meshBasicMaterial
             color="#000000"
-            transparent={false}
+            transparent={true}
             opacity={1}
             fog={false}
             depthTest={true}
@@ -391,7 +419,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
             <meshBasicMaterial
               map={videoTexture}
               color="#ffffff"
-              transparent={false}
+              transparent={true}
               opacity={1}
               toneMapped={true}
               fog={false}
@@ -429,10 +457,10 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                   borderRadius: "30px",
                   border: "3px solid #a78bfa",
                   boxShadow: "0 0 35px rgba(167, 139, 250, 0.45), inset 0 0 15px rgba(167, 139, 250, 0.2)",
-                  background: "rgba(8, 2, 18, 0.4)",
-                  backdropFilter: "blur(6px)",
+                  background: "#0a0414", // solid, so screens behind never show through
                   overflow: "hidden",
                   position: "relative",
+                  zIndex: 1,
                 }}
               >
                 <video
@@ -445,7 +473,8 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                       if (el.paused) el.play().catch(() => { });
                     }
                   }}
-                  src={videoSrc}
+                  src={warm ? videoSrc : undefined}
+                  preload="auto"
                   autoPlay
                   loop
                   muted
@@ -455,12 +484,13 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                     height: "100%",
                     objectFit: "cover",
                     display: "block",
-                    opacity: 0.85,
+                    opacity: 0.8,
                   }}
                 />
 
                 {/* Tactile 35mm Film Grain Texture Overlay */}
                 <div
+                  className="vf-grain"
                   style={{
                     position: "absolute",
                     inset: 0,
@@ -474,6 +504,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
 
                 {/* Micro Film Grain Pass (Highlights & Contrast) */}
                 <div
+                  className="vf-grain"
                   style={{
                     position: "absolute",
                     inset: 0,
@@ -498,6 +529,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
 
               {/* Authentic Billowing Smoke Flare Spreading Broadly Below Screen */}
               <div
+                className="vf-flare"
                 style={{
                   position: "absolute",
                   bottom: "-150px",
@@ -508,6 +540,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                   pointerEvents: "none",
                   mixBlendMode: "screen",
                   opacity: 0.95,
+                  zIndex: 2, // over the frame's lower edge (as originally), under the title
                 }}
               >
                 {/* 1. Ethereal Luminous Core of the Flare */}
@@ -517,7 +550,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                     inset: 0,
                     background: `
                       radial-gradient(ellipse 950px 80px at 50% 35%, rgba(255, 255, 255, 0.75) 0%, rgba(233, 213, 255, 0.5) 30%, rgba(168, 85, 247, 0.25) 60%, transparent 90%),
-                      radial-gradient(ellipse 1600px 140px at 50% 50%, rgba(192, 132, 252, 0.4) 0%, rgba(126, 34, 206, 0.18) 50%, transparent 85%)
+                      radial-gradient(ellipse 960px 140px at 50% 50%, rgba(192, 132, 252, 0.4) 0%, rgba(126, 34, 206, 0.18) 50%, transparent 98%)
                     `,
                     filter: "blur(22px)",
                   }}
@@ -552,6 +585,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                   width: "100%",
                   maxWidth: "960px",
                   pointerEvents: "none",
+                  zIndex: 3,
                   opacity: 0,
                   transition: "opacity 0.4s ease, transform 0.4s ease",
                 }}
@@ -559,13 +593,17 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                 <h3
                   style={{
                     margin: 0,
-                    fontFamily: "var(--font-outfit, var(--font-montserrat), sans-serif)",
+                    fontFamily: "var(--font-anton, Impact, sans-serif)",
                     fontSize: "92px",
-                    fontWeight: "600",
-                    letterSpacing: "-0.03em",
-                    color: "#ffffff",
-                    textShadow: "0 4px 30px rgba(0, 0, 0, 0.95), 0 0 35px rgba(255, 255, 255, 0.25)",
-                    lineHeight: 0.95,
+                    fontWeight: "400",
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    // Analogous to the sky: white fading into soft lilac-pink, lifted by a thin violet edge and soft shadow
+                    // Plain fill + text-shadow (cheap) instead of gradient clip + filters on a 3D-transformed element
+                    color: "#fbe6ff",
+                    textShadow:
+                      "0 2px 0 rgba(124, 58, 237, 0.6), 0 10px 18px rgba(46, 16, 101, 0.5), 0 0 22px rgba(233, 213, 255, 0.4)",
+                    lineHeight: 1.05,
                     whiteSpace: "nowrap",
                   }}
                 >
@@ -574,12 +612,13 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                 <p
                   style={{
                     margin: "12px 0 0 0",
-                    fontFamily: "var(--font-outfit, var(--font-montserrat), sans-serif)",
-                    fontSize: "22px",
-                    fontWeight: "400",
-                    letterSpacing: "-0.01em",
-                    color: "rgba(255, 255, 255, 0.95)",
-                    textShadow: "0 2px 16px rgba(0, 0, 0, 0.95)",
+                    fontFamily: "var(--font-outfit, sans-serif)",
+                    fontSize: "20px",
+                    fontWeight: "600",
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    color: "#ffffff",
+                    textShadow: "0 1px 10px rgba(46, 16, 101, 0.8), 0 2px 22px rgba(46, 16, 101, 0.6)",
                     lineHeight: 1.2,
                     whiteSpace: "normal",
                     maxWidth: "750px",
@@ -617,8 +656,13 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
 /* ────────────────────────────────────────────────────────────────────────── */
 /*  Reflective Floor                                                         */
 /* ────────────────────────────────────────────────────────────────────────── */
-function TunnelFloor({ isMobile }) {
-  const { viewport } = useThree();
+function TunnelFloor({ isMobile }) { // isMobile = "use the cheap floor" (phones, or a device that is struggling)
+  const { viewport, camera } = useThree();
+  const floorMat = useRef();
+  // Fade the floor in with the sky instead of popping in dark
+  useFrame(() => {
+    if (floorMat.current) floorMat.current.opacity = tunnelReveal(camera.position.z);
+  });
 
   // Generate a wet/imperfect roughness pattern
   const roughnessTex = useMemo(() => {
@@ -681,7 +725,7 @@ function TunnelFloor({ isMobile }) {
     return (
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY, -50]}>
         <planeGeometry args={[100, 200]} />
-        <meshBasicMaterial map={mobileTex} fog={true} />
+        <meshBasicMaterial ref={floorMat} map={mobileTex} fog={true} transparent />
       </mesh>
     );
   }
@@ -692,6 +736,8 @@ function TunnelFloor({ isMobile }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[120, 200]} />
         <MeshReflectorMaterial
+          ref={floorMat}
+          transparent
           blur={[0, 0]}
           resolution={128}
           mixBlur={0}
@@ -815,15 +861,22 @@ function CorridorSmoke({ isMobile }) {
   useFrame(({ clock }) => {
     if (!smokeGroupRef.current) return;
     const camZ = camera.position.z;
-    const isTunnelActive = camZ <= 3.0 && camZ >= -87;
+    const isTunnelActive = camZ <= TUNNEL_ENTRY_Z && camZ >= -87;
     smokeGroupRef.current.visible = isTunnelActive;
     if (!isTunnelActive) return;
 
+    const reveal = tunnelEntry(camZ);
     const t = clock.getElapsedTime();
     puffsRef.current.forEach((mesh, idx) => {
       if (!mesh) return;
       const d = smokeData[idx];
       if (!d) return;
+      // Skip sheets that are far ahead of / behind the camera (they are fogged out or off-screen)
+      const ahead = camZ - d.z;
+      const inRange = ahead > -8 && ahead < 62;
+      if (mesh.visible !== inRange) mesh.visible = inRange;
+      if (!inRange) return;
+      mesh.material.opacity = d.opacity * reveal;
       mesh.rotation.z = d.rot + Math.sin(t * d.rotSpeed + d.driftPhase) * 0.04;
       mesh.position.y = d.y + Math.sin(t * 0.5 + d.driftPhase) * 0.08;
       mesh.position.x = d.x + Math.cos(t * 0.3 + d.driftPhase) * 0.25;
@@ -863,15 +916,18 @@ function CorridorSmoke({ isMobile }) {
 /* ────────────────────────────────────────────────────────────────────────── */
 /*  Nested Tunnel (Replaces VideoFrames)                                     */
 /* ────────────────────────────────────────────────────────────────────────── */
-export default function VideoFrames({ isMobile }) {
+export default function VideoFrames({ isMobile: isPhone }) {
+  const quality = useQuality();
+  // Phones and struggling devices get the cheap floor and fewer smoke sheets
+  const isMobile = isPhone || quality >= 2;
   const groupRef = useRef();
   const { camera } = useThree();
 
   useFrame(() => {
     if (!groupRef.current) return;
     const camZ = camera.position.z;
-    // Tunnel transitions in as camera exits logo (camZ <= 3.0) and stays active through Section 2 (camZ >= -87)
-    const isTunnelActive = camZ <= 3.0 && camZ >= -87;
+    // Tunnel transitions in once the camera is through the logo (camZ <= TUNNEL_ENTRY_Z) and stays active through Section 2 (camZ >= -87)
+    const isTunnelActive = camZ <= TUNNEL_ENTRY_Z && camZ >= -87;
     groupRef.current.visible = isTunnelActive;
   });
 
