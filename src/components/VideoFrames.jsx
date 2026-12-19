@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MeshReflectorMaterial, Html, Line } from "@react-three/drei";
-import { useQuality } from "@/lib/quality";
+import { useQuality, getQuality } from "@/lib/quality";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,6 +33,7 @@ const FLOOR_Y = -FRAME_HEIGHT / 2; // Floor surface perfectly aligns with the bo
 const START_Z = -5;
 const END_Z = -80;
 const PASS_FADE_DISTANCE = 4;
+const FIRST_SCREEN_SHIFT = 0.6; // world units
 const GLOW_COLOR = "#7cacf8"; // Soft blue-white neon
 
 /* ── Studio Service Metadata for Floating Portals ── */
@@ -159,9 +160,12 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
   const groupRef = useRef();
   const planeGroupRef = useRef();
   const lastOpacity = useRef(-1);
-  const videoRef = useRef(null);
   const htmlVideoRef = useRef(null);
+  const frameRef = useRef(null);
+  const glowRef = useRef(null);
+  const lastGlowDraw = useRef(0);
   const textureRef = useRef(null);
+  const [videoEl, setVideoEl] = useState(null);
   const htmlContainerRef = useRef(null);
   const textRef = useRef(null);
   const { camera } = useThree();
@@ -184,24 +188,12 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
     }
   }, []);
 
-  // Manage WebGL reflection video element and texture lifecycle
+  // The 3D plane (seen in the floor reflection) takes its picture from the on-screen
+  // video, so each screen decodes one video, not two.
   useEffect(() => {
-    if (typeof document === "undefined" || !videoSrc || !warm) return;
+    if (!videoEl || !warm) return;
 
-    const video = document.createElement("video");
-    video.src = videoSrc;
-    video.preload = "auto";
-    video.loop = true;
-    video.muted = true;
-    video.defaultMuted = true;
-    video.volume = 0;
-    video.playsInline = true;
-    video.setAttribute("muted", "");
-    video.setAttribute("playsinline", "");
-    video.setAttribute("webkit-playsinline", "");
-    video.setAttribute("autoplay", "");
-
-    const tex = new THREE.VideoTexture(video);
+    const tex = new THREE.VideoTexture(videoEl);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
@@ -213,44 +205,26 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
     tex.repeat.set(1 / vw, 1 / vh);
     tex.offset.set(0.5, 0.5);
 
-    videoRef.current = video;
     textureRef.current = tex;
 
-    const playVideo = () => {
-      if (video.paused) {
-        video.play().catch(() => { });
-      }
-    };
+    // Show the first frame even on screens that have not played yet
+    const refresh = () => { tex.needsUpdate = true; };
+    videoEl.addEventListener("loadeddata", refresh);
+    if (videoEl.readyState >= 2) refresh();
 
-    video.addEventListener("loadeddata", playVideo);
-    video.addEventListener("canplay", playVideo);
-    video.addEventListener("ended", () => {
-      video.currentTime = 0;
-      playVideo();
-    });
-    playVideo();
-
-    const rafId = requestAnimationFrame(() => {
-      setVideoTexture(tex);
-    });
+    const rafId = requestAnimationFrame(() => setVideoTexture(tex));
 
     return () => {
       cancelAnimationFrame(rafId);
-      video.removeEventListener("loadeddata", playVideo);
-      video.removeEventListener("canplay", playVideo);
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
+      videoEl.removeEventListener("loadeddata", refresh);
       tex.dispose();
-      videoRef.current = null;
       textureRef.current = null;
     };
-  }, [videoSrc, warm]);
+  }, [videoEl, warm]);
 
   // Global user gesture fallback to ensure all videos unlock on first touch/scroll
   useEffect(() => {
     const unlock = () => {
-      if (videoRef.current?.paused) videoRef.current.play().catch(() => { });
       if (htmlVideoRef.current?.paused) htmlVideoRef.current.play().catch(() => { });
     };
     window.addEventListener("pointerdown", unlock, { once: true, passive: true });
@@ -273,7 +247,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
   // Inward rotation: left screen angles inward toward the right side (+10°), right screen angles inward toward the left side (-10°)
   const rotY = targetX < 0 ? (10 * Math.PI) / 180 : -(10 * Math.PI) / 180;
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (!groupRef.current || !planeGroupRef.current) return;
     const camZ = camera.position.z;
     const distToCamera = camZ - z;
@@ -293,23 +267,18 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
     if (!warm && camZ < 16) setWarm(true);
 
     if (isScreenActive) {
-      if (videoRef.current && videoRef.current.paused) {
-        videoRef.current.play().catch(() => { });
-      }
       if (htmlVideoRef.current && htmlVideoRef.current.paused) {
         htmlVideoRef.current.play().catch(() => { });
       }
     } else {
-      if (videoRef.current && !videoRef.current.paused) {
-        videoRef.current.pause();
-      }
       if (htmlVideoRef.current && !htmlVideoRef.current.paused) {
         htmlVideoRef.current.pause();
       }
     }
 
     // Always maintain same natural 1:1 scale and fixed X position with 10 degree inward rotation to the left
-    groupRef.current.position.x = targetX;
+    // The first screen sits a little further right (landscape only; narrow screens have no spare room)
+    groupRef.current.position.x = targetX + (portalIndex === 1 && camera.aspect > 1 ? FIRST_SCREEN_SHIFT : 0);
     planeGroupRef.current.scale.setScalar(1);
     planeGroupRef.current.rotation.y = rotY;
 
@@ -354,6 +323,29 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
       } else {
         textRef.current.style.opacity = "0";
         textRef.current.style.transform = "translateX(-50%) translateY(20px)";
+      }
+    }
+
+    // Screen effects, on the front screen only and skipped on the lightest quality level:
+    // a floor reflection, and a soft glow in the colours of the video playing.
+    const effectsOn = isScreenActive && distToCamera < 9 && getQuality() < 2;
+    if (frameRef.current) {
+      const reflect = effectsOn
+        ? "below 14px linear-gradient(transparent 52%, rgba(255, 255, 255, 0.42))"
+        : "";
+      if (frameRef.current.dataset.reflect !== reflect) {
+        frameRef.current.dataset.reflect = reflect;
+        frameRef.current.style.setProperty("-webkit-box-reflect", reflect);
+      }
+    }
+    if (glowRef.current) {
+      glowRef.current.style.opacity = effectsOn ? "0.6" : "0";
+      const video = htmlVideoRef.current;
+      if (effectsOn && video?.readyState >= 2 && clock.elapsedTime - lastGlowDraw.current > 0.12) {
+        lastGlowDraw.current = clock.elapsedTime;
+        const ctx = glowRef.current.getContext("2d");
+        ctx.globalAlpha = 0.35; // blend with the previous sample so cuts don't flash
+        ctx.drawImage(video, 0, 0, glowRef.current.width, glowRef.current.height);
       }
     }
 
@@ -449,14 +441,23 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                 transition: "opacity 0.2s ease",
               }}
             >
+              {/* Ambient glow: a tiny copy of the video, blurred out behind the screen */}
+              <canvas
+                ref={glowRef}
+                className="vf-glow"
+                width={32}
+                height={18}
+              />
+
               {/* Video Screen Frame */}
               <div
+                ref={frameRef}
                 style={{
                   width: "100%",
                   height: "100%",
                   borderRadius: "30px",
-                  border: "3px solid #a78bfa",
-                  boxShadow: "0 0 35px rgba(167, 139, 250, 0.45), inset 0 0 15px rgba(167, 139, 250, 0.2)",
+                  border: "1.5px solid rgba(232, 220, 205, 0.55)",
+                  boxShadow: "0 24px 60px rgba(0, 0, 0, 0.6), 0 0 28px rgba(232, 200, 170, 0.14)",
                   background: "#0a0414", // solid, so screens behind never show through
                   overflow: "hidden",
                   position: "relative",
@@ -467,10 +468,10 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                   ref={(el) => {
                     if (el) {
                       htmlVideoRef.current = el;
+                      setVideoEl(el);
                       el.muted = true;
                       el.defaultMuted = true;
                       el.volume = 0;
-                      if (el.paused) el.play().catch(() => { });
                     }
                   }}
                   src={warm ? videoSrc : undefined}
@@ -527,6 +528,9 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                 />
               </div>
 
+              {/* A slow glint of warm light travelling round the edge */}
+              <div className="vf-edge" />
+
               {/* Authentic Billowing Smoke Flare Spreading Broadly Below Screen */}
               <div
                 className="vf-flare"
@@ -549,8 +553,8 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                     position: "absolute",
                     inset: 0,
                     background: `
-                      radial-gradient(ellipse 950px 80px at 50% 35%, rgba(255, 255, 255, 0.75) 0%, rgba(233, 213, 255, 0.5) 30%, rgba(168, 85, 247, 0.25) 60%, transparent 90%),
-                      radial-gradient(ellipse 960px 140px at 50% 50%, rgba(192, 132, 252, 0.4) 0%, rgba(126, 34, 206, 0.18) 50%, transparent 98%)
+                      radial-gradient(ellipse 950px 80px at 50% 35%, rgba(235, 224, 212, 0.42) 0%, rgba(190, 170, 155, 0.26) 30%, rgba(120, 98, 86, 0.14) 60%, transparent 90%),
+                      radial-gradient(ellipse 960px 140px at 50% 50%, rgba(150, 130, 118, 0.2) 0%, rgba(90, 74, 68, 0.1) 50%, transparent 98%)
                     `,
                     filter: "blur(22px)",
                   }}
@@ -561,7 +565,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                   style={{
                     position: "absolute",
                     inset: "-15px 0",
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 600 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='wisp'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.015 0.04' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0.9  0 1 0 0 0.75  0 0 1 0 1  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23wisp)' opacity='0.8'/%3E%3C/svg%3E")`,
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 600 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='wisp'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.015 0.04' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='1 0 0 0 0.62  0 1 0 0 0.55  0 0 1 0 0.5  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23wisp)' opacity='0.6'/%3E%3C/svg%3E")`,
                     backgroundSize: "600px 200px",
                     filter: "blur(14px)",
                     maskImage: "radial-gradient(ellipse 800px 95px at 50% 45%, rgba(0,0,0,1) 20%, rgba(0,0,0,0.5) 60%, transparent 88%)",
@@ -600,9 +604,9 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                     textTransform: "uppercase",
                     // Analogous to the sky: white fading into soft lilac-pink, lifted by a thin violet edge and soft shadow
                     // Plain fill + text-shadow (cheap) instead of gradient clip + filters on a 3D-transformed element
-                    color: "#fbe6ff",
+                    color: "#f6ecdf",
                     textShadow:
-                      "0 2px 0 rgba(124, 58, 237, 0.6), 0 10px 18px rgba(46, 16, 101, 0.5), 0 0 22px rgba(233, 213, 255, 0.4)",
+                      "0 2px 0 rgba(120, 84, 58, 0.55), 0 10px 18px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 222, 190, 0.25)",
                     lineHeight: 1.05,
                     whiteSpace: "nowrap",
                   }}
@@ -618,7 +622,7 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
                     letterSpacing: "0.1em",
                     textTransform: "uppercase",
                     color: "#ffffff",
-                    textShadow: "0 1px 10px rgba(46, 16, 101, 0.8), 0 2px 22px rgba(46, 16, 101, 0.6)",
+                    textShadow: "0 1px 10px rgba(0, 0, 0, 0.85), 0 2px 22px rgba(0, 0, 0, 0.65)",
                     lineHeight: 1.2,
                     whiteSpace: "normal",
                     maxWidth: "750px",
@@ -635,8 +639,8 @@ function VideoPortal({ z, portalIndex, videoSrc }) {
         <Line
           name="borderLine"
           points={curvedBorderPoints}
-          color="#a78bfa"
-          lineWidth={1.5}
+          color="#cdbfae"
+          lineWidth={1}
           transparent={true}
           opacity={1}
           depthTest={true}
@@ -707,8 +711,8 @@ function TunnelFloor({ isMobile }) { // isMobile = "use the cheap floor" (phones
     const ctx = canvas.getContext("2d");
 
     const gradient = ctx.createLinearGradient(0, size, 0, 0); // Bottom to top
-    gradient.addColorStop(0, "#1a0b2e");
-    gradient.addColorStop(0.5, "#4c1d95"); // Fake blurred reflection glow
+    gradient.addColorStop(0, "#05030d");
+    gradient.addColorStop(0.5, "#14100f"); // Fake blurred reflection glow
     gradient.addColorStop(1, "#05000a");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
@@ -747,7 +751,7 @@ function TunnelFloor({ isMobile }) { // isMobile = "use the cheap floor" (phones
           depthScale={0.5}
           minDepthThreshold={0.4}
           maxDepthThreshold={1.4}
-          color="#1a0b2e"
+          color="#05030d"
           metalness={0.7}
           mirror={0.7}
         />
@@ -774,10 +778,10 @@ function CorridorSmoke({ isMobile }) {
 
     // 1. Broad horizontal luminous flare base
     const grad = ctx.createRadialGradient(512, 128, 0, 512, 128, 480);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-    grad.addColorStop(0.2, "rgba(240, 225, 255, 0.65)");
-    grad.addColorStop(0.45, "rgba(200, 160, 255, 0.35)");
-    grad.addColorStop(0.75, "rgba(140, 90, 230, 0.12)");
+    grad.addColorStop(0, "rgba(232, 220, 208, 0.55)");
+    grad.addColorStop(0.2, "rgba(192, 174, 160, 0.36)");
+    grad.addColorStop(0.45, "rgba(130, 110, 100, 0.18)");
+    grad.addColorStop(0.75, "rgba(80, 66, 62, 0.06)");
     grad.addColorStop(1, "rgba(0, 0, 0, 0)");
 
     ctx.fillStyle = grad;
@@ -790,8 +794,8 @@ function CorridorSmoke({ isMobile }) {
       const rx = 80 + ((i * 53) % 140);
       const ry = 25 + ((i * 31) % 45);
       const sGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, rx);
-      sGrad.addColorStop(0, i % 2 === 0 ? "rgba(255, 255, 255, 0.22)" : "rgba(235, 215, 255, 0.18)");
-      sGrad.addColorStop(0.5, "rgba(195, 145, 250, 0.08)");
+      sGrad.addColorStop(0, i % 2 === 0 ? "rgba(255, 244, 232, 0.14)" : "rgba(215, 196, 180, 0.12)");
+      sGrad.addColorStop(0.5, "rgba(150, 126, 112, 0.05)");
       sGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = sGrad;
       ctx.beginPath();
@@ -829,8 +833,8 @@ function CorridorSmoke({ isMobile }) {
           rot: (p - 1.5) * 0.04,  // gentle tilt
           rotSpeed: 0.02 + p * 0.01,
           driftPhase: p * 1.5,
-          color: p % 2 === 0 ? "#ffffff" : "#ede9fe",
-          opacity: 0.55 + (p % 2) * 0.15,
+          color: p % 2 === 0 ? "#d9cec3" : "#b8aa9e",
+          opacity: 0.22 + (p % 2) * 0.06,
         });
       }
     });
@@ -850,8 +854,8 @@ function CorridorSmoke({ isMobile }) {
         rot: ((i % 5) - 2) * 0.025,
         rotSpeed: 0.015 + (i % 3) * 0.01,
         driftPhase: i * 0.7,
-        color: i % 2 === 0 ? "#ffffff" : "#f5f3ff",
-        opacity: 0.45 + (i % 3) * 0.12,
+        color: i % 2 === 0 ? "#d9cec3" : "#b8aa9e",
+        opacity: 0.16 + (i % 3) * 0.05,
       });
     }
 

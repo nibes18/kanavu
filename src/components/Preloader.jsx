@@ -1,71 +1,99 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+const MIN_MS = 2000; // long enough to see the wave
+const MAX_MS = 6000; // nobody waits longer than this
+const SEEN_KEY = "kk-loaded";
+const LOGO = "/kanavulogo_loader.webp";
+
+/* Loading screen: the logo fills with a wave as the first screen's assets arrive,
+   then zooms away into the site. Plays once per browser session (?loader=1 replays). */
 export default function Preloader() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFading, setIsFading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState("loading"); // loading → leaving → done
+  const fillRef = useRef(null);
+  const textRef = useRef(null);
 
   useEffect(() => {
-    // Prevent scrolling while loading
+    const replay = new URLSearchParams(window.location.search).get("loader") === "1";
+    let seen = false;
+    try { seen = !replay && sessionStorage.getItem(SEEN_KEY) === "1"; } catch {}
+    if (seen) {
+      const id = requestAnimationFrame(() => setPhase("done"));
+      return () => cancelAnimationFrame(id);
+    }
+
+    // Hold the page still while loading (window capture runs before the smooth scroller)
+    const block = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const opts = { capture: true, passive: false };
+    window.addEventListener("wheel", block, opts);
+    window.addEventListener("touchmove", block, opts);
     document.body.style.overflow = "hidden";
+    const release = () => {
+      window.removeEventListener("wheel", block, opts);
+      window.removeEventListener("touchmove", block, opts);
+      document.body.style.overflow = "";
+    };
 
-    // Trigger the progress bar to fill up
-    const progressTimer = setTimeout(() => {
-      setProgress(100);
-    }, 50);
+    // What the first view needs
+    let logoReady = false, bgReady = false, fontsReady = false;
+    const load = (src, done) => {
+      const img = new Image();
+      img.onload = img.onerror = done;
+      img.src = src;
+    };
+    load(LOGO, () => { logoReady = true; });
+    load("/sec3_galaxy.jpg", () => { bgReady = true; });
+    document.fonts.ready.then(() => { fontsReady = true; });
 
-    // After 4 seconds, fade out the preloader
-    const fadeTimer = setTimeout(() => {
-      setIsFading(true);
-      document.body.style.overflow = ""; // restore scrolling
+    const start = performance.now();
+    let shown = 0;
+    let leaveTimer;
+    const timer = setInterval(() => {
+      const elapsed = performance.now() - start;
+      const video = document.querySelector('#video-portals-root video[src$="/videos/1.mp4"]');
+      const videoPart = !video ? 0 : video.readyState >= 3 ? 1 : video.readyState / 4;
+      const loaded = elapsed >= MAX_MS
+        ? 100
+        : (logoReady ? 10 : 0) + (bgReady ? 20 : 0) + (fontsReady ? 20 : 0) + videoPart * 50;
+      // Never faster than the minimum time, and never backwards
+      const target = Math.min(loaded, (elapsed / MIN_MS) * 100);
+      shown = Math.max(shown, Math.min(target, shown + 4));
 
-      // Remove from DOM after 1s fade out
-      setTimeout(() => {
-        setIsLoading(false);
-      }, 1000);
-    }, 4000);
+      if (fillRef.current) {
+        // the extra 28px keeps the wave crest hidden while empty
+        fillRef.current.style.transform = `translateY(calc(${100 - shown}% + ${(1 - shown / 100) * 28}px))`;
+      }
+      if (textRef.current) textRef.current.textContent = `${Math.round(shown)}%`;
+
+      if (shown >= 100) {
+        clearInterval(timer);
+        try { sessionStorage.setItem(SEEN_KEY, "1"); } catch {}
+        leaveTimer = setTimeout(() => {
+          release();
+          setPhase("leaving");
+          leaveTimer = setTimeout(() => setPhase("done"), 900);
+        }, 300);
+      }
+    }, 60);
 
     return () => {
-      clearTimeout(progressTimer);
-      clearTimeout(fadeTimer);
-      document.body.style.overflow = "";
+      clearInterval(timer);
+      clearTimeout(leaveTimer);
+      release();
     };
   }, []);
 
-  if (!isLoading) return null;
+  if (phase === "done") return null;
 
   return (
-    <div
-      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-center transition-opacity duration-1000 ${
-        isFading ? "opacity-0 pointer-events-none" : "opacity-100 pointer-events-auto"
-      }`}
-      style={{ background: "var(--background)" }}
-    >
-      <h1
-        className="text-white text-[11px] md:text-sm tracking-[0.5em] font-light uppercase mb-8 opacity-80"
-        style={{ fontFamily: '"Elms Sans", sans-serif' }}
-      >
-        Kanavu Kadha
-      </h1>
-      
-      {/* Progress Bar Container */}
-      <div className="w-48 md:w-64 h-[1px] bg-white/10 relative overflow-hidden">
-        {/* Progress Fill */}
-        <div
-          className="absolute top-0 left-0 h-full bg-white/80"
-          style={{
-            width: `${progress}%`,
-            transition: "width 3.9s cubic-bezier(0.65, 0, 0.35, 1)",
-          }}
-        />
+    <div className={`kk-loader${phase === "leaving" ? " kk-loader-leaving" : ""}`} role="status" aria-label="Loading">
+      <div className="kk-loader-zoom">
+        <div className="kk-loader-logo">
+          <div ref={fillRef} className="kk-loader-fill" />
+        </div>
       </div>
-      
-      {/* Subtle Loading Text */}
-      <div className="mt-6 text-white/30 text-[10px] tracking-widest uppercase" style={{ fontFamily: '"Elms Sans", sans-serif' }}>
-        Loading Experience...
-      </div>
+      <div ref={textRef} className="kk-loader-percent">0%</div>
     </div>
   );
 }

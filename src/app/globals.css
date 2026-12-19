@@ -478,3 +478,132 @@ body {
 .fx-lite .vf-grain { display: none !important; }
 .fx-lite .vf-flare * { filter: none !important; }
 .fx-low .vf-flare { display: none !important; }
+
+/* ── Screen effects for the galaxy scene ── */
+.vf-glow {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  z-index: 0;
+  filter: blur(70px) saturate(1.7);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+@property --vf-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.vf-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 30px;
+  padding: 3px;
+  background: conic-gradient(from var(--vf-angle),
+      transparent 0deg 280deg,
+      rgba(255, 196, 140, 0.55) 325deg,
+      #fff4e6 345deg,
+      transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: vf-glint 7s linear infinite;
+}
+
+@keyframes vf-glint {
+  to { --vf-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-edge {
+    display: none;
+  }
+}
+
+/* ── Loading screen (components/Preloader.jsx) ── */
+.kk-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(rgba(5, 3, 13, 0.86), rgba(5, 3, 13, 0.86)), #05030d url("/sec3_galaxy.jpg") center / cover;
+}
+
+.kk-loader-zoom {
+  width: min(62vw, 46vh, 340px);
+  aspect-ratio: 900 / 846;
+  transform-origin: 26% 35%; /* the upright stroke of the K */
+}
+
+.kk-loader-logo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: rgba(246, 236, 223, 0.16);
+  -webkit-mask: url("/kanavulogo_loader.webp") center / contain no-repeat;
+  mask: url("/kanavulogo_loader.webp") center / contain no-repeat;
+}
+
+.kk-loader-fill {
+  position: absolute;
+  inset: 0;
+  background: #f6ecdf;
+  transform: translateY(calc(100% + 28px));
+  transition: transform 0.12s linear;
+}
+
+.kk-loader-fill::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: 200%;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath fill='%23f6ecdf' d='M0 10Q25-4 50 10T100 10V20H0Z'/%3E%3C/svg%3E") repeat-x;
+  background-size: 25% 100%;
+  animation: kk-wave 1.2s linear infinite;
+}
+
+@keyframes kk-wave {
+  to { transform: translateX(-50%); }
+}
+
+.kk-loader-percent {
+  margin-top: 18px;
+  font-family: var(--font-outfit), sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: rgba(246, 236, 223, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.kk-loader-leaving {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease 0.35s;
+}
+
+.kk-loader-leaving .kk-loader-zoom {
+  transform: scale(9);
+  transition: transform 0.85s cubic-bezier(0.7, 0, 0.84, 0);
+  will-change: transform;
+}
+
+.kk-loader-leaving .kk-loader-percent {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-loader-fill::before { animation: none; }
+  .kk-loader-leaving .kk-loader-zoom { transform: none; }
+}

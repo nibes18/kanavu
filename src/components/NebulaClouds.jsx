@@ -35,7 +35,7 @@ function generateCloudConfigs(count) {
   for (let i = 0; i < count; i++) {
     const z = Z_START + step * i;
     // Alternate between purple and pink tints with some variety
-    const colorPool = ["#8b5cf6", "#a855f7", "#ec4899", "#d946ef", "#7c3aed"];
+    const colorPool = ["#3a2e28", "#2a2628", "#1c1a1f", "#4a382e", "#1a1e28"];
     const color = colorPool[i % colorPool.length];
     // Vary target opacity — keep it LOW for wispy translucent look
     const targetOpacity = 0.15 + seededRandom(i * 7 + 3) * 0.25; // 0.15–0.40

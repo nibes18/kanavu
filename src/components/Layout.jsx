@@ -10,7 +10,7 @@ export default function Layout({ children }) {
   const [isCanvasVisible, setIsCanvasVisible] = useState(true);
 
   useEffect(() => {
-    const targets = ["hero", "nebula", "finale", "about-us"]
+    const targets = ["nebula", "finale", "about-us"]
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 
@@ -43,6 +43,12 @@ export default function Layout({ children }) {
     };
   }, []);
 
+  // The hidden scene stops running, so pause any video it left playing
+  useEffect(() => {
+    if (isCanvasVisible) return;
+    document.querySelectorAll("#video-portals-root video").forEach((v) => v.pause());
+  }, [isCanvasVisible]);
+
   return (
     <SmoothScroll>
       {/* Fixed 3D Background */}
@@ -50,7 +56,7 @@ export default function Layout({ children }) {
         className="canvas-container"
         style={{ display: isCanvasVisible ? "block" : "none" }}
       >
-        <Scene />
+        <Scene active={isCanvasVisible} />
       </div>
 
       {/* Portal root for 3D Video Portals to sit above Sec2Background overlay */}

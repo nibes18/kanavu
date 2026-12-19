@@ -1,6 +1,6 @@
 import { Geist, Geist_Mono, Playfair_Display, Outfit, Montserrat, Unbounded, League_Spartan, Anton } from "next/font/google";
-import Preloader from "@/components/Preloader";
 import "./globals.css";
+import Preloader from "@/components/Preloader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
